@@ -14,17 +14,23 @@ import {
 import sharp from 'sharp';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 const cookie = 'laka_admin';
+const FREE_STORAGE = 10_000_000_000;
 const MAX_STORAGE = 8_000_000_000;
 const MAX_PHOTOS = 50;
 
 const json = (v, status = 200) =>
-  NextResponse.json(v, { status });
+  NextResponse.json(v, {
+    status,
+    headers: { 'Cache-Control': 'no-store' }
+  });
 
 const eq = (a, b) => {
   const x = Buffer.from(String(a));
   const y = Buffer.from(String(b));
+
   return x.length === y.length &&
     timingSafeEqual(x, y);
 };
@@ -38,7 +44,8 @@ function configured() {
   return (
     process.env.ADMIN_ACCESS_CODE?.length >= 16 &&
     process.env.ADMIN_SESSION_SECRET?.length >= 32 &&
-    process.env.SUPABASE_SECRET_KEY
+    process.env.SUPABASE_SECRET_KEY &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL
   );
 }
 
@@ -86,10 +93,11 @@ function r2Client() {
   return new S3Client({
     region: 'auto',
     endpoint: process.env.R2_ENDPOINT,
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
     credentials: {
       accessKeyId: process.env.R2_ACCESS_KEY_ID,
-      secretAccessKey:
-        process.env.R2_SECRET_ACCESS_KEY
+      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY
     }
   });
 }
@@ -99,8 +107,11 @@ function publicBase() {
     .replace(/\/+$/, '');
 }
 
-async function storageUsed(client) {
+// STORAGE USAGE MONITOR
+
+async function storageStats(client) {
   let total = 0;
+  let count = 0;
   let token;
 
   do {
@@ -113,6 +124,7 @@ async function storageUsed(client) {
 
     for (const object of result.Contents || []) {
       total += object.Size || 0;
+      count++;
     }
 
     token = result.IsTruncated
@@ -121,23 +133,59 @@ async function storageUsed(client) {
 
   } while (token);
 
-  return total;
+  return {
+    usedBytes: total,
+    totalObjects: count,
+    freeTierBytes: FREE_STORAGE,
+    safetyLimitBytes: MAX_STORAGE,
+    remainingBytes: Math.max(0, FREE_STORAGE - total),
+    uploadRemainingBytes: Math.max(0, MAX_STORAGE - total),
+    updatedAt: new Date().toISOString()
+  };
 }
+
+// GET ACCOUNTS OR STORAGE STATS
 
 export async function GET(r) {
   if (!authorized(r)) {
     return json({ error: 'Login required' }, 401);
   }
 
-  const { data, error } = await db()
-    .from('accounts')
-    .select('*')
-    .order('created_at', { ascending: false });
+  try {
+    const action = new URL(r.url)
+      .searchParams.get('action');
 
-  return error
-    ? json({ error: error.message }, 400)
-    : json({ data });
+    if (action === 'storage') {
+      if (!r2Configured()) {
+        return json({
+          error: 'R2 configuration incomplete'
+        }, 503);
+      }
+
+      const stats = await storageStats(r2Client());
+
+      return json(stats);
+    }
+
+    const { data, error } = await db()
+      .from('accounts')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    return error
+      ? json({ error: error.message }, 400)
+      : json({ data });
+
+  } catch (error) {
+    console.error('GET error:', error.name);
+
+    return json({
+      error: 'Unable to load dashboard data'
+    }, 500);
+  }
 }
+
+// ADMIN ACTIONS
 
 export async function POST(r) {
   if (!sameOrigin(r)) {
@@ -153,7 +201,7 @@ export async function POST(r) {
   try {
     const type = r.headers.get('content-type') || '';
 
-    // IMAGE UPLOAD TO CLOUDFLARE R2
+    // IMAGE UPLOAD
 
     if (type.includes('multipart/form-data')) {
       if (!authorized(r)) {
@@ -174,10 +222,11 @@ export async function POST(r) {
         typeof f.arrayBuffer !== 'function' ||
         !['image/jpeg', 'image/png', 'image/webp']
           .includes(f.type) ||
+        f.size === 0 ||
         f.size > 4 * 1024 * 1024
       ) {
         return json({
-          error: 'JPEG/PNG/WebP, max 4 MB'
+          error: 'JPEG/PNG/WebP only. Maximum 4 MB.'
         }, 400);
       }
 
@@ -185,9 +234,9 @@ export async function POST(r) {
         await f.arrayBuffer()
       );
 
-      // AUTOMATIC IMAGE COMPRESSION
-
       let compressed;
+
+      // AUTOMATIC WEBP COMPRESSION
 
       try {
         compressed = await sharp(original, {
@@ -205,6 +254,7 @@ export async function POST(r) {
             effort: 4
           })
           .toBuffer();
+
       } catch {
         return json({
           error: 'Invalid or unsupported image'
@@ -213,11 +263,14 @@ export async function POST(r) {
 
       const client = r2Client();
 
-      // 8 GB STORAGE SAFETY CHECK
+      // STORAGE SAFETY CHECK
 
-      const used = await storageUsed(client);
+      const stats = await storageStats(client);
 
-      if (used + compressed.length > MAX_STORAGE) {
+      if (
+        stats.usedBytes + compressed.length >
+        MAX_STORAGE
+      ) {
         return json({
           error: '8 GB storage safety limit reached'
         }, 507);
@@ -247,7 +300,7 @@ export async function POST(r) {
 
     const b = await r.json();
 
-    // ADMIN LOGIN
+    // LOGIN
 
     if (b.action === 'login') {
       if (!eq(b.code, process.env.ADMIN_ACCESS_CODE)) {
@@ -256,6 +309,7 @@ export async function POST(r) {
 
       const t = Date.now() + 3600000;
       const n = randomBytes(16).toString('hex');
+
       const res = json({ ok: true });
 
       res.cookies.set(
@@ -277,7 +331,7 @@ export async function POST(r) {
       return json({ error: 'Unauthorized' }, 401);
     }
 
-    // ADMIN LOGOUT
+    // LOGOUT
 
     if (b.action === 'logout') {
       const res = json({ ok: true });
@@ -290,23 +344,31 @@ export async function POST(r) {
     // DELETE LISTING
 
     if (b.action === 'delete') {
+      if (!b.id) {
+        return json({ error: 'Missing listing ID' }, 400);
+      }
+
       result = await db()
         .from('accounts')
         .delete()
         .eq('id', b.id);
     }
 
-    // SAVE LISTING
+    // SAVE OR UPDATE LISTING
 
     else if (b.action === 'save') {
       const a = b.account;
+
+      if (!a || typeof a.title !== 'string') {
+        return json({ error: 'Invalid listing' }, 400);
+      }
 
       const price = Number(a.price);
       const level = Number(a.level);
       const evo = Number(a.evo);
 
       if (
-        !a.title?.trim() ||
+        !a.title.trim() ||
         !Number.isFinite(price) ||
         price < 0 ||
         !Number.isInteger(level) ||
@@ -317,11 +379,11 @@ export async function POST(r) {
           .includes(a.status)
       ) {
         return json({
-          error: 'Invalid listing'
+          error: 'Invalid listing details'
         }, 400);
       }
 
-      // SUPPORT BOTH OLD AND NEW IMAGES
+      // SUPPORT OLD SUPABASE AND NEW R2 PHOTOS
 
       const oldBase =
         process.env.NEXT_PUBLIC_SUPABASE_URL +
@@ -329,9 +391,17 @@ export async function POST(r) {
 
       const newBase = publicBase();
 
-      const images = (
-        Array.isArray(a.images) ? a.images : []
-      ).filter(x =>
+      const images = Array.isArray(a.images)
+        ? a.images
+        : [];
+
+      if (images.length > MAX_PHOTOS) {
+        return json({
+          error: 'Maximum 50 photos per listing'
+        }, 400);
+      }
+
+      const validImages = images.every(x =>
         typeof x === 'string' &&
         (
           x.startsWith(oldBase) ||
@@ -342,14 +412,14 @@ export async function POST(r) {
         )
       );
 
-      if (images.length > MAX_PHOTOS) {
+      if (!validImages) {
         return json({
-          error: 'Maximum 50 photos per listing'
+          error: 'Invalid image URL'
         }, 400);
       }
 
       const row = {
-        title: a.title.slice(0, 150),
+        title: a.title.trim().slice(0, 150),
         price,
         level,
         evo,
@@ -371,9 +441,7 @@ export async function POST(r) {
     }
 
     else {
-      return json({
-        error: 'Unknown action'
-      }, 400);
+      return json({ error: 'Unknown action' }, 400);
     }
 
     return result.error
