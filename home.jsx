@@ -5,7 +5,7 @@ import { useEffect, useState, useRef } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 // ==========================================
-// CHRISTMAS SEASON
+// CHRISTMAS SEASON CONFIGURATION
 // ==========================================
 
 function isChristmasSeason() {
@@ -18,7 +18,7 @@ function isChristmasSeason() {
 }
 
 // ==========================================
-// CHRISTMAS CSS ANIMATIONS
+// CHRISTMAS ANIMATION STYLES
 // ==========================================
 
 function ChristmasStyles() {
@@ -39,11 +39,11 @@ function ChristmasStyles() {
         align-items: center;
         justify-content: center;
         color: white;
-        transition: opacity .6s ease;
         font-family: Georgia, serif;
+        transition: opacity .6s ease;
       }
 
-      .xmas-loader.xmas-exit {
+      .xmas-exit {
         opacity: 0;
         pointer-events: none;
       }
@@ -89,43 +89,45 @@ function ChristmasStyles() {
 
       @keyframes xmasSnowfall {
         0% {
-          transform:
-            translate3d(0,-30px,0)
+          transform: translate3d(0,-30px,0)
             rotate(0deg);
         }
 
         50% {
-          transform:
-            translate3d(25px,50vh,0)
+          transform: translate3d(25px,50vh,0)
             rotate(90deg);
         }
 
         100% {
-          transform:
-            translate3d(-20px,110vh,0)
+          transform: translate3d(-20px,110vh,0)
             rotate(180deg);
         }
       }
 
       .xmas-santa {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        filter: drop-shadow(0 0 8px #facc1555);
+      }
+
+      .xmas-loader-santa {
         position: absolute;
         top: 14%;
         left: 0;
         width: 360px;
         animation: xmasFly 3.2s linear infinite;
-        filter: drop-shadow(0 0 8px #facc1555);
       }
 
       @keyframes xmasFly {
-        0% {
-          transform:
-            translate(-380px,45px)
+        from {
+          transform: translate3d(-400px,45px,0)
             rotate(-4deg);
         }
 
-        100% {
-          transform:
-            translate(110vw,-70px)
+        to {
+          transform: translate3d(110vw,-70px,0)
             rotate(-10deg);
         }
       }
@@ -265,8 +267,87 @@ function ChristmasStyles() {
         margin: 5px 0;
       }
 
+      /* BACKGROUND SANTA AND GIFTS */
+
+      .gift-santa-scene {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 9998;
+        user-select: none;
+      }
+
+      .gift-santa-flying {
+        position: absolute;
+        top: 10%;
+        left: 0;
+        width: 340px;
+        animation: giftSantaFly 18s linear infinite;
+      }
+
+      @keyframes giftSantaFly {
+        0% {
+          transform: translate3d(-400px,30px,0)
+            rotate(-5deg);
+        }
+
+        60% {
+          transform: translate3d(110vw,-40px,0)
+            rotate(-10deg);
+        }
+
+        100% {
+          transform: translate3d(110vw,-40px,0)
+            rotate(-10deg);
+        }
+      }
+
+      .christmas-falling-gift {
+        position: absolute;
+        width: 32px;
+        height: 36px;
+        pointer-events: none;
+        animation: christmasGiftDrop
+          4s ease-in forwards;
+        filter: drop-shadow(0 0 7px #facc1555);
+      }
+
+      @keyframes christmasGiftDrop {
+        0% {
+          transform: translate3d(0,0,0)
+            rotate(0deg);
+          opacity: 1;
+        }
+
+        20% {
+          transform: translate3d(-20px,-15px,0)
+            rotate(45deg);
+        }
+
+        70% {
+          opacity: 1;
+        }
+
+        100% {
+          transform: translate3d(-65px,105vh,0)
+            rotate(360deg);
+          opacity: 0;
+        }
+      }
+
+      .xmas-gift-sparkle {
+        animation: giftSparkle 1s
+          ease-in-out infinite alternate;
+      }
+
+      @keyframes giftSparkle {
+        from { opacity: .3; }
+        to { opacity: 1; }
+      }
+
       @media (max-width: 600px) {
-        .xmas-santa {
+        .xmas-loader-santa {
           width: 270px;
           top: 12%;
         }
@@ -283,20 +364,32 @@ function ChristmasStyles() {
         .xmas-flake:nth-of-type(n+36) {
           display: none;
         }
+
+        .gift-santa-flying {
+          width: 230px;
+          top: 8%;
+        }
+
+        .christmas-falling-gift {
+          width: 23px;
+          height: 27px;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
         .xmas-loader *,
-        .xmas-snow-overlay * {
+        .xmas-snow-overlay *,
+        .gift-santa-scene * {
           animation: none !important;
         }
 
         .xmas-snow-overlay,
-        .xmas-loader-snow {
+        .xmas-loader-snow,
+        .gift-santa-scene {
           display: none;
         }
 
-        .xmas-santa {
+        .xmas-loader-santa {
           left: 5%;
         }
 
@@ -309,7 +402,7 @@ function ChristmasStyles() {
 }
 
 // ==========================================
-// SNOWFALL COMPONENT
+// CONTINUOUS SNOWFALL
 // ==========================================
 
 function ChristmasSnow({ loading = false }) {
@@ -322,11 +415,9 @@ function ChristmasSnow({ loading = false }) {
       }
       aria-hidden="true"
     >
-
       {Array.from(
         { length: loading ? 75 : 65 },
         (_, i) => (
-
           <span
             key={i}
             className="xmas-flake"
@@ -340,23 +431,21 @@ function ChristmasSnow({ loading = false }) {
           >
             {i % 5 === 0 ? '❄' : '•'}
           </span>
-
         )
       )}
-
     </div>
   );
 }
 
 // ==========================================
-// SANTA AND REINDEER ANIMATION
+// SANTA CLAUS AND FOUR REINDEER
 // ==========================================
 
 function FlyingSanta() {
   return (
     <svg
       className="xmas-santa"
-      viewBox="0 0 410 110"
+      viewBox="-10 -25 430 130"
       aria-hidden="true"
     >
 
@@ -385,7 +474,7 @@ function FlyingSanta() {
         strokeWidth="4"
       />
 
-      {/* GIFT BAG */}
+      {/* CHRISTMAS GIFT BAG */}
 
       <ellipse
         cx="15"
@@ -409,7 +498,21 @@ function FlyingSanta() {
         strokeWidth="2"
       />
 
-      {/* SANTA */}
+      <rect
+        x="17"
+        y="23"
+        width="13"
+        height="14"
+        fill="#dc2626"
+      />
+
+      <path
+        d="M23 23 V37 M17 29 H30"
+        stroke="#facc15"
+        strokeWidth="2"
+      />
+
+      {/* SANTA CLAUS */}
 
       <circle
         cx="44"
@@ -452,10 +555,35 @@ function FlyingSanta() {
         strokeWidth="5"
       />
 
-      {/* FOUR REINDEER */}
+      <rect
+        x="42"
+        y="56"
+        width="8"
+        height="7"
+        rx="1"
+        fill="#facc15"
+      />
+
+      {/* SANTA ARM */}
+
+      <path
+        d="M40 45 Q28 37 19 44"
+        stroke="#dc2626"
+        strokeWidth="8"
+        fill="none"
+        strokeLinecap="round"
+      />
+
+      <circle
+        cx="19"
+        cy="44"
+        r="5"
+        fill="#ffffff"
+      />
+
+      {/* FOUR FLYING REINDEER */}
 
       {[0, 78, 156, 234].map((x, i) => (
-
         <g
           key={i}
           transform={`translate(${x},${-i * 6})`}
@@ -484,20 +612,35 @@ function FlyingSanta() {
           />
 
           <path
-            d="M143 25 L138 11 M148 24 L151 9 M139 17 L132 13 M150 15 L158 10"
+            d="M143 25 L138 11
+               M148 24 L151 9
+               M139 17 L132 13
+               M150 15 L158 10"
             stroke="#e4c49b"
             strokeWidth="2"
             fill="none"
           />
 
-          <g className="xmas-deer-legs">
+          <path
+            d="M140 38 L135 45"
+            stroke="#facc15"
+            strokeWidth="3"
+          />
 
+          <g
+            className="xmas-deer-legs"
+            style={{
+              animationDelay: `${i * -.08}s`
+            }}
+          >
             <path
-              d="M104 58 L90 72 M115 60 L126 76 M132 58 L147 67 M120 59 L111 76"
+              d="M104 58 L90 72
+                 M115 60 L126 76
+                 M132 58 L147 67
+                 M120 59 L111 76"
               strokeWidth="4"
               fill="none"
             />
-
           </g>
 
           <circle
@@ -517,7 +660,6 @@ function FlyingSanta() {
           />
 
         </g>
-
       ))}
 
     </svg>
@@ -525,10 +667,169 @@ function FlyingSanta() {
 }
 
 // ==========================================
+// SANTA GIFT DROP ANIMATION
+// ==========================================
+
+function ChristmasGiftSanta() {
+
+  const santaRef = useRef(null);
+  const sceneRef = useRef(null);
+  const giftId = useRef(0);
+
+  const [gifts, setGifts] = useState([]);
+
+  useEffect(() => {
+
+    const timer = setInterval(() => {
+
+      if (document.hidden) return;
+
+      if (
+        window.matchMedia(
+          '(prefers-reduced-motion: reduce)'
+        ).matches
+      ) return;
+
+      if (!santaRef.current || !sceneRef.current) {
+        return;
+      }
+
+      const santa =
+        santaRef.current.getBoundingClientRect();
+
+      const scene =
+        sceneRef.current.getBoundingClientRect();
+
+      const x =
+        santa.left - scene.left + santa.width * 0.08;
+
+      const y =
+        santa.top - scene.top + santa.height * 0.55;
+
+      if (x < 0 || x > scene.width) return;
+
+      const id = giftId.current++;
+
+      const colors = [
+        '#dc2626',
+        '#16a34a',
+        '#2563eb',
+        '#9333ea',
+        '#d97706',
+        '#db2777'
+      ];
+
+      setGifts(old => [
+        ...old.filter(
+          g => Date.now() - g.created < 4500
+        ).slice(-15),
+        {
+          id,
+          x,
+          y,
+          color: colors[id % colors.length],
+          created: Date.now()
+        }
+      ]);
+
+    }, 650);
+
+    return () => clearInterval(timer);
+
+  }, []);
+
+  return (
+    <div
+      ref={sceneRef}
+      className="gift-santa-scene"
+      aria-hidden="true"
+    >
+
+      <div
+        ref={santaRef}
+        className="gift-santa-flying"
+      >
+        <FlyingSanta />
+      </div>
+
+      {gifts.map(gift => (
+        <svg
+          key={gift.id}
+          className="christmas-falling-gift"
+          viewBox="0 -5 40 50"
+          style={{
+            left: gift.x,
+            top: gift.y
+          }}
+          onAnimationEnd={() => {
+            setGifts(old =>
+              old.filter(g => g.id !== gift.id)
+            );
+          }}
+        >
+
+          {/* GIFT BOX */}
+
+          <rect
+            x="4"
+            y="15"
+            width="32"
+            height="27"
+            rx="3"
+            fill={gift.color}
+          />
+
+          {/* GIFT LID */}
+
+          <rect
+            x="1"
+            y="10"
+            width="38"
+            height="10"
+            rx="2"
+            fill={gift.color}
+            stroke="#ffffff55"
+          />
+
+          {/* GOLD RIBBON */}
+
+          <path
+            d="M20 10 V42 M4 28 H36"
+            stroke="#facc15"
+            strokeWidth="5"
+          />
+
+          {/* RIBBON BOW */}
+
+          <path
+            d="M20 10 C0 10 5 -7 20 10
+               C35 -7 40 10 20 10"
+            fill="none"
+            stroke="#facc15"
+            strokeWidth="3"
+          />
+
+          {/* SPARKLE */}
+
+          <path
+            className="xmas-gift-sparkle"
+            d="M35 0 V8 M31 4 H39"
+            stroke="#fff5cf"
+            strokeWidth="2"
+          />
+
+        </svg>
+      ))}
+
+    </div>
+  );
+}
+
+// ==========================================
 // CHRISTMAS LOADING SCREEN
 // ==========================================
 
-function ChristmasLoader({ exiting }) {
+function ChristmasLoader({ exiting, onSkip }) {
   return (
     <div
       className={
@@ -542,7 +843,9 @@ function ChristmasLoader({ exiting }) {
 
       <ChristmasSnow loading />
 
-      <FlyingSanta />
+      <div className="xmas-loader-santa">
+        <FlyingSanta />
+      </div>
 
       <div className="xmas-ground" />
 
@@ -587,9 +890,7 @@ function ChristmasLoader({ exiting }) {
         </p>
 
         <div className="xmas-progress">
-
           <div className="xmas-progress-inner" />
-
         </div>
 
         <div style={{
@@ -609,6 +910,22 @@ function ChristmasLoader({ exiting }) {
           Wishing you a magical Christmas!
         </p>
 
+        <button
+          type="button"
+          onClick={onSkip}
+          style={{
+            background: 'transparent',
+            border: '1px solid #ffffff44',
+            borderRadius: '20px',
+            padding: '8px 20px',
+            color: '#cbd5e1',
+            cursor: 'pointer',
+            fontSize: '12px'
+          }}
+        >
+          Skip intro
+        </button>
+
       </div>
 
     </div>
@@ -624,7 +941,9 @@ export default function Home() {
   const [items, S] = useState([]);
   const [q, Q] = useState('');
   const [filter, F] = useState('all');
-  const [error, E] = useState('Loading accounts…');
+
+  const [error, E] =
+    useState('Loading accounts…');
 
   const [gallery, setGallery] = useState(null);
   const [index, setIndex] = useState(0);
@@ -633,12 +952,20 @@ export default function Home() {
 
   // CHRISTMAS STATES
 
-  const [christmas, setChristmas] = useState(false);
+  const [christmas, setChristmas] =
+    useState(false);
+
   const [christmasLoading, setChristmasLoading] =
     useState(false);
 
-  const [exiting, setExiting] = useState(false);
-  const [firstLoaded, setFirstLoaded] = useState(false);
+  const [exiting, setExiting] =
+    useState(false);
+
+  const [firstLoaded, setFirstLoaded] =
+    useState(false);
+
+  const [effectsEnabled, setEffectsEnabled] =
+    useState(true);
 
   const loaderStart = useRef(0);
 
@@ -649,65 +976,90 @@ export default function Home() {
     if (!isChristmasSeason()) return;
 
     setChristmas(true);
-    setChristmasLoading(true);
+
+    try {
+      if (
+        localStorage.getItem('laka-xmas-effects') === 'off'
+      ) {
+        setEffectsEnabled(false);
+        return;
+      }
+    } catch {}
+
+    if (
+      window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches
+    ) {
+      setEffectsEnabled(false);
+      return;
+    }
+
     loaderStart.current = Date.now();
+    setChristmasLoading(true);
 
   }, []);
 
-  // CHRISTMAS LOADING CONTROLLER
+  // LOADING CONTROLLER
 
   useEffect(() => {
 
-    if (!christmasLoading) return;
-
-    let fadeTimer;
-    let finished = false;
-
-    function finish() {
-
-      if (finished) return;
-
-      finished = true;
-
-      setExiting(true);
-
-      fadeTimer = setTimeout(() => {
-        setChristmasLoading(false);
-      }, 600);
-    }
+    if (!christmasLoading || exiting) return;
 
     const elapsed =
       Date.now() - loaderStart.current;
 
-    // Maximum loading time: 8 seconds
-
-    const maxTimer = setTimeout(
-      finish,
-      Math.max(0, 7400 - elapsed)
-    );
-
-    // Minimum animation time: 3.5 seconds
+    const maxTimer = setTimeout(() => {
+      setExiting(true);
+    }, Math.max(0, 7400 - elapsed));
 
     let readyTimer;
 
     if (firstLoaded) {
 
-      readyTimer = setTimeout(
-        finish,
-        Math.max(0, 3500 - elapsed)
-      );
+      readyTimer = setTimeout(() => {
+        setExiting(true);
+      }, Math.max(0, 3500 - elapsed));
 
     }
 
     return () => {
-
       clearTimeout(maxTimer);
       clearTimeout(readyTimer);
-      clearTimeout(fadeTimer);
-
     };
 
-  }, [firstLoaded, christmasLoading]);
+  }, [firstLoaded, christmasLoading, exiting]);
+
+  // SMOOTH FADE OUT
+
+  useEffect(() => {
+
+    if (!exiting || !christmasLoading) return;
+
+    const timer = setTimeout(() => {
+      setChristmasLoading(false);
+    }, 600);
+
+    return () => clearTimeout(timer);
+
+  }, [exiting, christmasLoading]);
+
+  // TOGGLE CHRISTMAS EFFECTS
+
+  function toggleEffects() {
+
+    const next = !effectsEnabled;
+
+    setEffectsEnabled(next);
+
+    try {
+      localStorage.setItem(
+        'laka-xmas-effects',
+        next ? 'on' : 'off'
+      );
+    } catch {}
+
+  }
 
   // SUPABASE ACCOUNT LOADING
 
@@ -715,19 +1067,27 @@ export default function Home() {
 
     let cancelled = false;
     let busy = false;
+    let controller;
 
-    const db = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-    );
+    let db;
+
+    try {
+      db = createClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL,
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+      );
+    } catch {
+      E('Catalog configuration unavailable.');
+      setFirstLoaded(true);
+      return;
+    }
 
     async function load() {
 
-      if (busy) return;
+      if (busy || cancelled) return;
 
       busy = true;
-
-      const controller = new AbortController();
+      controller = new AbortController();
 
       const timeout = setTimeout(() => {
         controller.abort();
@@ -767,7 +1127,6 @@ export default function Home() {
       } finally {
 
         clearTimeout(timeout);
-
         busy = false;
 
         if (!cancelled) {
@@ -780,20 +1139,21 @@ export default function Home() {
 
     load();
 
-    // Refresh accounts every 15 seconds
-
     const timer = setInterval(load, 15000);
 
     return () => {
 
       cancelled = true;
       clearInterval(timer);
+      controller?.abort();
 
     };
 
   }, []);
 
+  // ==========================================
   // PHOTO GALLERY
+  // ==========================================
 
   function openGallery(account) {
 
@@ -816,6 +1176,8 @@ export default function Home() {
   }
 
   function nextPhoto() {
+
+    if (!gallery) return;
 
     setIndex(i =>
       Math.min(i + 1, gallery.images.length - 1)
@@ -849,17 +1211,13 @@ export default function Home() {
       }
 
       if (e.key === 'ArrowRight') {
-
         setIndex(i =>
           Math.min(i + 1, gallery.images.length - 1)
         );
-
       }
 
       if (e.key === 'ArrowLeft') {
-
         setIndex(i => Math.max(i - 1, 0));
-
       }
 
     }
@@ -898,26 +1256,41 @@ export default function Home() {
   };
 
   // ==========================================
-  // WEBSITE UI
+  // WEBSITE USER INTERFACE
   // ==========================================
 
   return (
 
     <main>
 
-      {/* CHRISTMAS ANIMATIONS */}
+      {/* CHRISTMAS STYLES */}
 
       {christmas && <ChristmasStyles />}
 
+      {/* CHRISTMAS LOADING SCREEN */}
+
       {christmas && christmasLoading && (
 
-        <ChristmasLoader exiting={exiting} />
+        <ChristmasLoader
+          exiting={exiting}
+          onSkip={() => setExiting(true)}
+        />
 
       )}
 
-      {christmas && !christmasLoading && (
+      {/* CONTINUOUS SNOW AND FLYING SANTA */}
 
-        <ChristmasSnow />
+      {christmas &&
+       effectsEnabled &&
+       !christmasLoading && (
+
+        <>
+
+          <ChristmasSnow />
+
+          {!gallery && <ChristmasGiftSanta />}
+
+        </>
 
       )}
 
@@ -977,6 +1350,29 @@ export default function Home() {
           <small style={{ color: '#f8d68b' }}>
             — LAKA ACCOUNT STORE —
           </small>
+
+          <div style={{ marginTop: '14px' }}>
+
+            <button
+              type="button"
+              onClick={toggleEffects}
+              aria-pressed={effectsEnabled}
+              style={{
+                padding: '7px 15px',
+                borderRadius: '20px',
+                border: '1px solid #d4af3755',
+                background: '#00000033',
+                color: '#ffe1a0',
+                fontSize: '12px',
+                cursor: 'pointer'
+              }}
+            >
+              {effectsEnabled
+                ? '❄ Christmas effects: ON'
+                : 'Christmas effects: OFF'}
+            </button>
+
+          </div>
 
         </section>
 
@@ -1044,7 +1440,7 @@ export default function Home() {
               key={a.id}
             >
 
-              {/* DISPLAY PHOTO */}
+              {/* ACCOUNT DISPLAY PHOTO */}
 
               {a.images?.length > 0 && (
 
@@ -1055,7 +1451,6 @@ export default function Home() {
                     `View ${a.images.length} photos`
                   }
                   style={{
-
                     position: 'relative',
                     width: '100%',
                     display: 'block',
@@ -1065,7 +1460,6 @@ export default function Home() {
                     borderRadius: '12px',
                     overflow: 'hidden',
                     cursor: 'pointer'
-
                   }}
                 >
 
@@ -1074,20 +1468,17 @@ export default function Home() {
                     alt={a.title}
                     loading="lazy"
                     style={{
-
                       width: '100%',
                       aspectRatio: '16 / 9',
                       objectFit: 'cover',
                       display: 'block',
                       margin: 0
-
                     }}
                   />
 
                   {a.images.length > 1 && (
 
                     <span style={{
-
                       position: 'absolute',
                       right: '10px',
                       bottom: '10px',
@@ -1097,7 +1488,6 @@ export default function Home() {
                       borderRadius: '8px',
                       fontSize: '13px',
                       fontWeight: 700
-
                     }}>
 
                       +{a.images.length - 1} Photos
@@ -1118,7 +1508,6 @@ export default function Home() {
                   type="button"
                   onClick={() => openGallery(a)}
                   style={{
-
                     width: '100%',
                     padding: '10px',
                     marginTop: '8px',
@@ -1127,7 +1516,6 @@ export default function Home() {
                     border: '1px solid #164E63',
                     borderRadius: '8px',
                     cursor: 'pointer'
-
                   }}
                 >
 
@@ -1137,6 +1525,8 @@ export default function Home() {
 
               )}
 
+              {/* ACCOUNT INFORMATION */}
+
               <p className="status">
                 {a.status}
               </p>
@@ -1144,17 +1534,13 @@ export default function Home() {
               <h2>{a.title}</h2>
 
               <p>
-
                 Level {a.level} · {a.rank} · EVO {a.evo}
-
               </p>
 
               <p>{a.description}</p>
 
               <h2>
-
                 Rs. {Number(a.price).toLocaleString()}
-
               </h2>
 
               {/* WHATSAPP INQUIRY */}
@@ -1190,15 +1576,11 @@ export default function Home() {
       </div>
 
       <p>
-
         <small>
-
           Independent catalog. Account transfers may
           violate game terms; verify permission before
           any transaction. No online checkout.
-
         </small>
-
       </p>
 
       {/* ====================================== */}
@@ -1212,7 +1594,6 @@ export default function Home() {
           aria-modal="true"
           aria-label="Account photo gallery"
           style={{
-
             position: 'fixed',
             inset: 0,
             zIndex: 99999,
@@ -1221,20 +1602,17 @@ export default function Home() {
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden'
-
           }}
         >
 
           {/* GALLERY HEADER */}
 
           <div style={{
-
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '18px',
             borderBottom: '1px solid #ffffff22'
-
           }}>
 
             <div>
@@ -1242,11 +1620,9 @@ export default function Home() {
               <strong>{gallery.title}</strong>
 
               <div style={{
-
                 color: '#67E8F9',
                 fontSize: '14px',
                 marginTop: '5px'
-
               }}>
 
                 {index + 1} / {gallery.images.length}
@@ -1260,7 +1636,6 @@ export default function Home() {
               onClick={closeGallery}
               aria-label="Close gallery"
               style={{
-
                 background: '#1E293B',
                 color: '#ffffff',
                 border: 'none',
@@ -1269,7 +1644,6 @@ export default function Home() {
                 height: '42px',
                 fontSize: '26px',
                 cursor: 'pointer'
-
               }}
             >
 
@@ -1295,9 +1669,7 @@ export default function Home() {
               if (touchStart.current === null) return;
 
               const distance =
-
                 touchStart.current -
-
                 e.changedTouches[0].clientX;
 
               if (distance > 45) nextPhoto();
@@ -1315,7 +1687,6 @@ export default function Home() {
             }}
 
             style={{
-
               position: 'relative',
               flex: 1,
               minHeight: 0,
@@ -1324,7 +1695,6 @@ export default function Home() {
               justifyContent: 'center',
               overflow: 'hidden',
               touchAction: 'pan-y'
-
             }}
           >
 
@@ -1334,12 +1704,10 @@ export default function Home() {
               alt={`Photo ${index + 1}`}
               draggable={false}
               style={{
-
                 width: '100%',
                 height: '100%',
                 objectFit: 'contain',
                 userSelect: 'none'
-
               }}
             />
 
@@ -1352,10 +1720,8 @@ export default function Home() {
                 aria-label="Previous photo"
                 onClick={prevPhoto}
                 style={{
-
                   ...arrowStyle,
                   left: '10px'
-
                 }}
               >
 
@@ -1374,10 +1740,8 @@ export default function Home() {
                 aria-label="Next photo"
                 onClick={nextPhoto}
                 style={{
-
                   ...arrowStyle,
                   right: '10px'
-
                 }}
               >
 
@@ -1392,19 +1756,15 @@ export default function Home() {
           {/* THUMBNAIL GALLERY */}
 
           <div style={{
-
             padding: '12px',
             background: '#0B1220'
-
           }}>
 
             <p style={{
-
               textAlign: 'center',
               fontSize: '12px',
               color: '#94A3B8',
               margin: '0 0 10px'
-
             }}>
 
               Swipe left or right to view photos
@@ -1412,12 +1772,10 @@ export default function Home() {
             </p>
 
             <div style={{
-
               display: 'flex',
               gap: '8px',
               overflowX: 'auto',
               paddingBottom: '6px'
-
             }}>
 
               {gallery.images.map((url, i) => (
@@ -1428,7 +1786,6 @@ export default function Home() {
                   onClick={() => setIndex(i)}
                   aria-label={`View photo ${i + 1}`}
                   style={{
-
                     flexShrink: 0,
                     width: '65px',
                     height: '48px',
@@ -1437,13 +1794,9 @@ export default function Home() {
                     borderRadius: '6px',
                     background: '#000',
                     border: index === i
-
                       ? '2px solid #00E5FF'
-
                       : '2px solid transparent',
-
                     cursor: 'pointer'
-
                   }}
                 >
 
@@ -1452,11 +1805,9 @@ export default function Home() {
                     alt={`Thumbnail ${i + 1}`}
                     loading="lazy"
                     style={{
-
                       width: '100%',
                       height: '100%',
                       objectFit: 'cover'
-
                     }}
                   />
 
