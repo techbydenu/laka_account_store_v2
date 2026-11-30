@@ -13,12 +13,9 @@ const files = {
   "style.css": "app/style.css",
   "logo.jpeg": "public/logo.jpeg",
   "lakshitha.jpeg": "public/lakshitha.jpeg",
-  "githma.jpeg": "public/githma.jpeg"
+  "githma.jpeg": "public/githma.jpeg",
+  "santa.webp.png": "public/santa.webp.png"
 };
-
-if (fs.existsSync("santa.webp.png")) {
-  files["santa.webp.png"] = "public/santa.webp";
-}
 
 for (const [src, dst] of Object.entries(files)) {
   fs.mkdirSync(path.dirname(dst), {
