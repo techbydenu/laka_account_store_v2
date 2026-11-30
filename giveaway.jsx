@@ -28,6 +28,42 @@ export default function Giveaway() {
   const [celebration, S] = useState(0);
   const [loadError, setLoadError] = useState('');
 
+  const [editCode, setEditCode] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [myEntry, setMyEntry] = useState(null);
+  const [editBusy, setEditBusy] = useState(false);
+  const [editMessage, setEditMessage] = useState('');
+  const [savedCode, setSavedCode] = useState('');
+  useEffect(() => {
+    try {
+      const code = localStorage.getItem('laka_giveaway_edit_code') || '';
+      setEditCode(code); setSavedCode(code);
+    } catch {}
+  }, []);
+  function saveCode(code) {
+    setEditCode(code); setSavedCode(code);
+    try { localStorage.setItem('laka_giveaway_edit_code', code); } catch {}
+  }
+  async function manageEntry(action) {
+    if (editBusy) return;
+    const code = editCode.trim().toUpperCase();
+    setEditBusy(true); setEditMessage('');
+    if (action === 'load_my_entry') setMyEntry(null);
+    try {
+      const response = await fetch('/api/giveaway', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({action, edit_code:code,
+          ...(action === 'update_my_entry' ? {name:myEntry.name,member_count:Number(myEntry.member_count)} : {})})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Request failed');
+      saveCode(code); setMyEntry(result.entry);
+      if (result.whatsapp) P(result.whatsapp);
+      setEditMessage(action === 'update_my_entry' ? 'Entry updated. Send new screenshot for verification.' : 'Entry loaded.');
+      await load();
+    } catch (e) { setEditMessage(e.message); }
+    finally { setEditBusy(false); }
+  }
   const offset = useRef(0);
   const rows = useRef(new Map());
   const previous = useRef(new Map());
@@ -151,7 +187,7 @@ export default function Giveaway() {
 
     e.preventDefault();
 
-    if (busy || proof) return;
+    if (busy || proof || savedCode) return;
 
     if (
       name.trim().length < 2 ||
@@ -193,6 +229,7 @@ export default function Giveaway() {
       }
 
       P(j.whatsapp);
+      if (j.edit_code) { saveCode(j.edit_code); setMyEntry(j.entry); }
 
       M(
         'Entry saved successfully! Send your screenshot via WhatsApp.'
@@ -1019,7 +1056,7 @@ export default function Giveaway() {
 
               type="submit"
 
-              disabled={busy || !!proof}
+              disabled={busy || !!proof || !!savedCode}
 
             >
 
@@ -1088,7 +1125,34 @@ export default function Giveaway() {
 
       )}
 
-    </section>
+    {active && (
+        <div className="lg-form">
+          <h3 style={{color:'#FFE4A0'}}>MANAGE YOUR ENTRY</h3>
+          {savedCode && <>
+            <label>Private edit code
+              <input readOnly type="password" value={savedCode}/>
+            </label>
+            <p className="lg-notice">Keep this code private. Save it to edit from another device.</p>
+            <button type="button" className="lg-submit" onClick={async()=>{try{await navigator.clipboard.writeText(savedCode);setEditMessage('Private code copied.');}catch{setEditMessage('Copy the code from the editor manually.');}}}>COPY PRIVATE CODE</button>
+          </>}
+          <button type="button" className="lg-submit" disabled={editBusy} onClick={()=>setEditing(v=>!v)}>{editing?'CLOSE EDITOR':'EDIT MY ENTRY'}</button>
+          {editing && <>
+            <label>Private edit code
+              <input value={editCode} disabled={editBusy} autoComplete="off" spellCheck={false} onChange={e=>{setEditCode(e.target.value);setMyEntry(null);}}/>
+            </label>
+            <button type="button" className="lg-submit" disabled={editBusy||!editCode.trim()} onClick={()=>manageEntry('load_my_entry')}>FIND MY ENTRY</button>
+            {myEntry && <form onSubmit={e=>{e.preventDefault();manageEntry('update_my_entry');}}>
+              <label>Your display name<input required minLength={2} maxLength={40} disabled={editBusy} value={myEntry.name} onChange={e=>setMyEntry(v=>({...v,name:e.target.value}))}/></label>
+              <label>Total members added<input required type="number" min="1" max="100000" step="1" disabled={editBusy} value={myEntry.member_count} onChange={e=>setMyEntry(v=>({...v,member_count:e.target.value}))}/></label>
+              <p className="lg-notice">Enter your total count. Updates require verification again.</p>
+              <button className="lg-submit" disabled={editBusy} type="submit">{editBusy?'PLEASE WAIT...':'UPDATE MY ENTRY'}</button>
+            </form>}
+          </>}
+          {editMessage && <p role="status">{editMessage}</p>}
+          {proof && <a className="lg-wa" href={proof} target="_blank" rel="noopener noreferrer">SEND SCREENSHOT VIA WHATSAPP</a>}
+        </div>
+      )}
+      </section>
 
   );
 
