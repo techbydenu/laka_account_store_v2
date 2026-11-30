@@ -3,6 +3,8 @@
 
 import { useEffect, useState } from 'react';
 
+import GiveawayAdmin from './giveaway-admin';
+
 const blank = {
   title: '',
   price: 0,
@@ -551,6 +553,8 @@ export default function Admin() {
           {/* STORAGE DASHBOARD */}
 
           <StorageMonitor version={version} />
+
+          <GiveawayAdmin />
 
           {/* ACCOUNT STATISTICS */}
 
