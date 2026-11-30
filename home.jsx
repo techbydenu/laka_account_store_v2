@@ -3,6 +3,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { createClient } from '@supabase/supabase-js';
+import Giveaway from './giveaway';
 
 // ==========================================
 // CHRISTMAS SEASON CONFIGURATION
