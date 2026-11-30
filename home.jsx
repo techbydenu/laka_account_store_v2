@@ -1378,7 +1378,9 @@ export default function Home() {
         </section>
 
       )}
-
+      
+<Giveaway />
+      
       {/* ACCOUNT COLLECTION */}
 
       <h2 id="catalog">
