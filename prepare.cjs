@@ -16,8 +16,8 @@ const files = {
   "githma.jpeg": "public/githma.jpeg"
 };
 
-if (fs.existsSync("santa.webp")) {
-  files["santa.webp"] = "public/santa.webp";
+if (fs.existsSync("santa.webp.png")) {
+  files["santa.webp.png"] = "public/santa.webp";
 }
 
 for (const [src, dst] of Object.entries(files)) {
