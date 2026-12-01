@@ -738,7 +738,7 @@ export default function Giveaway() {
           </div>
 
           <small>
-            November 30 · 09:00 PM · Sri Lanka
+            December 02 · 08:28 PM · Sri Lanka
           </small>
 
         </div>
