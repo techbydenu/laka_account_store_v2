@@ -12,7 +12,7 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const END = Date.parse('2026-11-30T21:00:00+05:30');
+const END = Date.parse('2026-12-02T20:28:00+05:30');
 const HIDE = END + 48 * 3600000;
 
 const json = (v, status = 200) =>
@@ -94,13 +94,13 @@ async function settings(d) {
 
   const { data, error } = await d
     .from('giveaway_config')
-    .select('winners_published')
+    .select('winners_published,ends_at')
     .eq('id', 1)
     .single();
 
   if (error) throw error;
 
-  return data;
+  return { ...data, winners_published: data.winners_published && Date.parse(data.ends_at) === END };
 }
 
 export async function GET(r) {
@@ -415,7 +415,9 @@ export async function POST(r) {
       result = await d
         .from('giveaway_config')
         .update({
-          winners_published: action === 'publish'
+          winners_published: action === 'publish',
+          ends_at: new Date(END).toISOString(),
+          display_until: new Date(HIDE).toISOString()
         })
         .eq('id', 1);
 
